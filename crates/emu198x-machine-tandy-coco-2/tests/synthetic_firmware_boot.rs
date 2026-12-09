@@ -30,8 +30,8 @@
 
 use std::path::PathBuf;
 
+use emu198x_machine_tandy_coco_2::{Dragon32, NTSC_FRAME_CYCLES as DRAGON_FRAME_CYCLES, ROM_SIZE};
 use emu198x_motorola_vdg_6847::VdgPalette;
-use machine_tandy_coco_2::{Dragon32, NTSC_FRAME_CYCLES as DRAGON_FRAME_CYCLES, ROM_SIZE};
 
 /// Every pixel set, in the graphics mode the VDG powers on in.
 const LIT: u32 = 0xFFFF_FFFF;
