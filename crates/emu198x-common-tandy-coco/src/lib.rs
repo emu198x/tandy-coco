@@ -32,7 +32,7 @@ pub const ROM_SIZE: usize = 0x4000;
 const DIRECT_PROGRAM_STACK_POINTER: u16 = 0x7f2a;
 /// Host audio sample rate for CoCo mono output.
 pub const COCO_AUDIO_SAMPLE_RATE: u32 = 48_000;
-/// Dragon/XRoar master event tick frequency.
+/// CoCo master event tick frequency.
 pub const COCO_MASTER_HZ: u64 = 14_318_180;
 const SLOW_CPU_MASTER_TICKS: u64 = 16;
 const CASSETTE_ZERO_HALF_PERIOD_TICKS: u64 = 373 * SLOW_CPU_MASTER_TICKS;
