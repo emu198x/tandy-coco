@@ -1,19 +1,148 @@
 # tandy-coco
 
-The Tandy CoCo family: shared CoCo wiring, the CoCo 1 and 2 boards, and the headless runtime.
+The Tandy Color Computer ("CoCo") 1 and 2: shared wiring, one crate for each
+board, and a headless runtime, as Rust crates you can use on their own.
 
-| Crate | Registry |
+| Crate | What it is | Registry |
+|---|---|---|
+| [`emu198x-common-tandy-coco`](https://github.com/emu198x/tandy-coco/tree/main/crates/emu198x-common-tandy-coco) | The shared wiring: MC6809, RAM and ROM map, two MC6821 PIAs, MC6883 SAM, keyboard, MC6847 video, cassette and a floppy controller | [crates.io](https://crates.io/crates/emu198x-common-tandy-coco) |
+| [`emu198x-machine-tandy-coco-1`](https://github.com/emu198x/tandy-coco/tree/main/crates/emu198x-machine-tandy-coco-1) | The CoCo 1 board | [crates.io](https://crates.io/crates/emu198x-machine-tandy-coco-1) |
+| [`emu198x-machine-tandy-coco-2`](https://github.com/emu198x/tandy-coco/tree/main/crates/emu198x-machine-tandy-coco-2) | The CoCo 2 board | [crates.io](https://crates.io/crates/emu198x-machine-tandy-coco-2) |
+| [`emu198x-runtime-tandy-coco`](https://github.com/emu198x/tandy-coco/tree/main/crates/emu198x-runtime-tandy-coco) | The profile catalogue and the headless runtime wrapper | [crates.io](https://crates.io/crates/emu198x-runtime-tandy-coco) |
+
+Part of [Emu198x](https://emu198x.github.io/), a family of cycle-accurate
+retro-computing emulators. The Emu198x Tandy CoCo binary and the browser
+fleet use these crates.
+
+## What it models
+
+This is a whole machine, not a single chip. `emu198x-common-tandy-coco`
+wires together:
+
+- **CPU:** an MC6809.
+- **Memory:** 32 KiB of RAM with SAM-backed paging, and a mirrored 16 KiB
+  Color BASIC ROM.
+- **I/O:** two MC6821 PIAs and the MC6883 SAM latches.
+- **Video:** an MC6847 VDG.
+- **Keyboard:** the matrix, with the joystick axes and the cartridge
+  autorun.
+- **Storage:** cassette, and a floppy controller (see below).
+
+The two machine crates fix one physical board each, at compile time: its
+memory decode and its video standard. Both boards run the VDG's own NTSC
+frame of 262 lines at 60 Hz. A save from the wrong board is rejected.
+`emu198x-runtime-tandy-coco` bridges the boards to the Emu198x shell and
+writes its own save format, which starts with the marker `TCOCO`. It refuses
+saves written by the Dragon emulator.
+
+The crates take the Color BASIC ROM from the caller. None ships a ROM.
+
+The crates model a CoCo 1 and a CoCo 2 as the source describes them, and a
+64 KiB variant of the CoCo 2. The source does not distinguish chip
+revisions, and I have not checked whether any revision behaves differently.
+
+## Using it
+
+```rust
+use emu198x_machine_tandy_coco_1::{Coco1, ROM_SIZE};
+
+// A 16 KiB ROM image. This one is blank; real Color BASIC goes here.
+let rom = [0u8; ROM_SIZE];
+
+let mut coco = Coco1::new(&rom);
+let (report, frame_complete) = coco.run_frame(0);
+```
+
+Use `emu198x-machine-tandy-coco-2` for the CoCo 2. The API documentation is on
+docs.rs for the
+[CoCo 1 board](https://docs.rs/emu198x-machine-tandy-coco-1),
+the [CoCo 2 board](https://docs.rs/emu198x-machine-tandy-coco-2),
+the [shared wiring](https://docs.rs/emu198x-common-tandy-coco) and the
+[runtime](https://docs.rs/emu198x-runtime-tandy-coco).
+
+## How it is checked
+
+Each row is a group of tests, in the crates' `tests/` directories or the
+runtime's `src/`. The manufacturer's ROM is copyrighted, so tests that need
+it are marked `#[ignore]` and do not run in CI. "MAME" means behaviour or
+tables taken from MAME, which is an implementation, not a measurement of
+hardware.
+
+| Area | Checked against |
 |---|---|
-| [`emu198x-common-tandy-coco`](crates/emu198x-common-tandy-coco) | [crates.io](https://crates.io/crates/emu198x-common-tandy-coco) |
-| [`emu198x-machine-tandy-coco-1`](crates/emu198x-machine-tandy-coco-1) | [crates.io](https://crates.io/crates/emu198x-machine-tandy-coco-1) |
-| [`emu198x-machine-tandy-coco-2`](crates/emu198x-machine-tandy-coco-2) | [crates.io](https://crates.io/crates/emu198x-machine-tandy-coco-2) |
-| [`emu198x-runtime-tandy-coco`](crates/emu198x-runtime-tandy-coco) | [crates.io](https://crates.io/crates/emu198x-runtime-tandy-coco) |
+| Start-up with no manufacturer ROM | A guest ROM written for this project. It shows the 6809 fetches its reset vector, the VDG draws a frame from display RAM, and the machine runs; it does not show the real firmware boots. Both machine crates. |
+| Board identity | The boards' own construction rules: each accepts only its memory model and video standard. The tests name no hardware source. Both machine crates. |
+| Real Color BASIC boot | Color BASIC 1.2 or 1.3 with Extended Color BASIC 1.1, identified by CRC-32 against MAME's set. The test types `PRINT 7*6` and `PRINT 7+6` and checks the answers. The ROMs are local files, so it is ignored by default. Runtime crate. |
+| Saves, frames and audio | Frozen frames and audio from the original machine at commit `796fde9e0`, byte-identical to the older Dragon fixtures, with saves recaptured in the CoCo's own format. They record this code's behaviour; the fixture notes name no hardware source. Runtime crate. |
+| Keyboard matrix | A source comment says MAME's `coco12.cpp` keyboard port gives the layout. No test is named. Shared wiring. |
+| NTSC frame sync | A source comment says the FS rise follows MAME's `mc6847.cpp`, which gives line 248 counted from the top border. No test is named. Shared wiring. |
+| Shared-wiring unit tests | 74 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
+| Debug surface and snapshots | Disassembly through the 6809 spec crate, and a run-snapshot-restore round trip on a blank machine. These check this crate's own behaviour. Runtime crate. |
 
-Part of [Emu198x](https://github.com/emu198x/emu198x), a family of
-cycle-accurate retro-computing emulators. Used by the Emu198x Tandy CoCo binary and the browser fleet.
+No test here compares the crates with a recording from a real CoCo.
 
-Each crate is versioned on its own and bumps only when it changes. Releases go
-through release-plz: merging its release pull request tags the crate and
-publishes it.
+## Known accuracy bugs
+
+Every Emu198x chip shares one issue tracker, in the
+[emulator's repository](https://github.com/emu198x/emu198x/issues?q=is%3Aissue%20is%3Aopen%20label%3Achip%3Atandy-coco),
+where this repository's issues carry the `chip:tandy-coco` label. This list
+was last checked against it on 10 December 2026.
+
+No accuracy bugs are open against this machine's own wiring. Two open issues
+sit in the chip crates it uses; they affect a CoCo and are listed under "Not
+modelled".
+
+## Uncertainties
+
+These are places where I don't know that the crates are right.
+
+- **The disk controller.** The shared wiring keeps the DragonDOS floppy
+  controller for now, and the saves keep a mounted VDK image. That is save
+  coverage, not a claim that a CoCo has this hardware.
+- **Timing and audio against hardware.** The audio gains and the master tick
+  frequency are named for XRoar in the source. Nothing in this repository records a
+  comparison with a recording of a real CoCo.
+
+## Not modelled
+
+These two are recorded against the chip crates, and they change what a CoCo
+shows or does.
+
+- **Artifact colours in the densest two-colour graphics mode.** The MC6847
+  crate draws this mode (RG6, 256 by 192) as strictly foreground and
+  background. Real hardware suppresses the colour burst and gives
+  pattern-dependent colour fringing, which CoCo software relies on. The
+  exact mapping is not yet established.
+  ([emu198x#158](https://github.com/emu198x/emu198x/issues/158))
+- **Undocumented 6809 opcodes.** The 6809 core halts on some undocumented
+  opcodes and indexed postbytes instead of modelling them. Several aliases
+  are done; the six memory aliases still halt.
+  ([emu198x#130](https://github.com/emu198x/emu198x/issues/130))
+
+## Reporting a difference from real hardware
+
+Open an issue on
+[emu198x/emu198x](https://github.com/emu198x/emu198x/issues/new/choose),
+whether you use these crates on their own or inside the emulator. This
+repository takes pull requests but not issues, so that every report is in
+one place and nobody has to know which part is at fault before filing.
+
+The most useful reports name the CoCo model and ROM version, include the
+program or register sequence, and say what real hardware does and how you
+know: a manual page, a recording, or a test from a suite.
+
+## Contributing
+
+See the [contributing guide](https://github.com/emu198x/.github/blob/main/CONTRIBUTING.md).
+A fix should cite the hardware source it follows and come with a test that
+fails without it.
+
+## Releases and licence
+
+Each crate is versioned on its own and bumps only when it changes; see the
+changelog in each crate's directory, for example the
+[runtime's](https://github.com/emu198x/tandy-coco/blob/main/crates/emu198x-runtime-tandy-coco/CHANGELOG.md).
+Releases go through release-plz: merging its release pull request tags the
+crates and publishes them.
 
 Licensed GPL-2.0-or-later.
