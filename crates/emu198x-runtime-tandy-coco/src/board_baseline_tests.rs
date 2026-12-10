@@ -69,7 +69,8 @@ fn prepared(model: Model) -> CocoRuntime {
             .collect::<Vec<_>>(),
     )
     .expect("own disk")
-    .to_vdk_bytes();
+    .to_vdk_bytes()
+    .expect("standard geometry");
     let mut media = MediaSet::new();
     media.push(emu198x_shell::MediaImage::new(
         "tape-1",
