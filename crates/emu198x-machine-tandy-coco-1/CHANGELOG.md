@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.4](https://github.com/emu198x/tandy-coco/compare/emu198x-machine-tandy-coco-1-v0.53.3...emu198x-machine-tandy-coco-1-v0.53.4) - 2026-12-10
+
+### Changed
+
+- Uses `emu198x-common-tandy-coco` 0.54.0, which takes its disk image type from
+  `format198x-dragon-data-dragon-disk` 0.2.0. This crate's own API does not
+  change.
+
 ### Changed
 
 - The CoCo 1 board's saved state follows the CoCo's own save layout. Saves written by
