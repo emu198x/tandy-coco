@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exporting a disk whose geometry a VDK file cannot record, such as one
   restored from a save state, is an error. It used to export a different disk.
 
+## [0.53.3] - 2026-12-10
+
 ### Changed
 
 - Give the CoCo its own save format. A save starts with the marker `TCOCO` and

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.2.0, so callers need that version too. Its `to_vdk_bytes` returns a
   `Result` and refuses a geometry a VDK file cannot record.
 
+## [0.53.3] - 2026-12-09
+
 ### Changed
 
 - Give the CoCo its own save layout. The memory snapshot drops the Dragon 64's
