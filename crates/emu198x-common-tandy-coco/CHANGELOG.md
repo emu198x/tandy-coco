@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.1](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.54.0...emu198x-common-tandy-coco-v0.54.1) - 2026-12-19
+
+### Fixed
+
+- load cassette tapes that ended in ?IO ERROR
+
 ## [0.54.0](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.53.3...emu198x-common-tandy-coco-v0.54.0) - 2026-12-10
 
 ### Changed

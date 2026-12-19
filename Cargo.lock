@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-common-tandy-coco"
-version = "0.54.0"
+version = "0.54.1"
 dependencies = [
  "emu198x-motorola-6809",
  "emu198x-motorola-pia-6821",
@@ -554,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-machine-tandy-coco-1"
-version = "0.53.4"
+version = "0.53.5"
 dependencies = [
  "emu198x-common-tandy-coco",
  "emu198x-motorola-vdg-6847",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-machine-tandy-coco-2"
-version = "0.53.4"
+version = "0.53.5"
 dependencies = [
  "emu198x-common-tandy-coco",
  "emu198x-motorola-vdg-6847",
@@ -629,7 +629,7 @@ checksum = "4520519a47514c68e72d9115169c32f83561d2ae8f0e65f223e3a8cabbef2220"
 
 [[package]]
 name = "emu198x-runtime-tandy-coco"
-version = "0.54.0"
+version = "0.54.1"
 dependencies = [
  "emu198x-common-tandy-coco",
  "emu198x-machine-tandy-coco-1",
