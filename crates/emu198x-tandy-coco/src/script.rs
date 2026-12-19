@@ -3451,19 +3451,20 @@ pub(crate) fn runtime_from_firmware(firmware: &LoadedCocoFirmware) -> Result<Coc
         .map_err(|err| format!("failed to build CoCo runtime: {err}"))
 }
 
-fn runtime_session(
-    firmware: &LoadedCocoFirmware,
-) -> Result<HeadlessSession<CocoRuntime, CocoSessionQueryProvider>, String> {
-    Ok(HeadlessSession::new_with_query_provider(
+/// A runtime session on the heap. The session holds the whole machine, and
+/// the smoke runs pass it through several large frames; by value, a debug
+/// build's copies took the tape matrix past Windows' 1 MB main stack.
+type RuntimeSession = Box<HeadlessSession<CocoRuntime, CocoSessionQueryProvider>>;
+
+fn runtime_session(firmware: &LoadedCocoFirmware) -> Result<RuntimeSession, String> {
+    Ok(Box::new(HeadlessSession::new_with_query_provider(
         runtime_from_firmware(firmware)?,
         firmware.model.frame_ticks(),
         CocoSessionQueryProvider,
-    ))
+    )))
 }
 
-fn boot_runtime_session(
-    firmware: &LoadedCocoFirmware,
-) -> Result<HeadlessSession<CocoRuntime, CocoSessionQueryProvider>, String> {
+fn boot_runtime_session(firmware: &LoadedCocoFirmware) -> Result<RuntimeSession, String> {
     let mut session = runtime_session(firmware)?;
     let boot = session
         .wait_for_boot(BOOT_FRAME_BUDGET)
