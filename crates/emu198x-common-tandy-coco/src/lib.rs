@@ -38,6 +38,16 @@ const SLOW_CPU_MASTER_TICKS: u64 = 16;
 const CASSETTE_ZERO_HALF_PERIOD_TICKS: u64 = 373 * SLOW_CPU_MASTER_TICKS;
 const CASSETTE_ONE_HALF_PERIOD_TICKS: u64 = 186 * SLOW_CPU_MASTER_TICKS;
 const CASSETTE_BITS_PER_BYTE: usize = 8;
+/// Blank tape restored before each stretch of recording, in master ticks.
+///
+/// BASIC starts the cassette motor and waits about half a second for it to
+/// reach speed before it reads: when a load begins, and again when it restarts
+/// the motor after a file's name block. It waited the same way when it saved,
+/// over blank tape. A `.cas` file keeps only the recorded bytes, so without the
+/// blank stretch the wait plays away most of the leader that follows and BASIC
+/// cannot lock on to it. MAME's CoCo tape loader puts the silence back at the
+/// same two places.
+const CASSETTE_MOTOR_GAP_TICKS: u64 = COCO_MASTER_HZ;
 /// Nominal CoCo MC6809 bus frequency.
 pub const COCO_CPU_HZ: u64 = 894_886;
 const COCO_FRAME_HZ: u64 = 50;
@@ -2938,14 +2948,34 @@ struct CassettePlayback {
     bit_index: usize,
     half_ticks_remaining: u64,
     level: bool,
+    /// Bit positions preceded by blank tape, ascending; see
+    /// [`CASSETTE_MOTOR_GAP_TICKS`]. Derived from `bytes`, so it is not saved:
+    /// a restored playback rebuilds it, and saves keep their format.
+    #[serde(skip)]
+    gap_bits: Vec<usize>,
 }
 
 impl CassettePlayback {
     fn load(&mut self, bytes: Vec<u8>) {
+        self.gap_bits = cassette_gap_bits(&bytes);
         self.bytes = bytes;
         self.bit_index = 0;
-        self.half_ticks_remaining = self.current_half_period_ticks();
         self.level = false;
+        self.half_ticks_remaining = self.first_half_period_ticks();
+    }
+
+    /// The first half-period of the current bit. Blank tape before the bit
+    /// holds the line where it is, so a gap lengthens this half-period.
+    fn first_half_period_ticks(&mut self) -> u64 {
+        if self.gap_bits.is_empty() && !self.bytes.is_empty() {
+            self.gap_bits = cassette_gap_bits(&self.bytes);
+        }
+        let gap = if self.gap_bits.binary_search(&self.bit_index).is_ok() {
+            CASSETTE_MOTOR_GAP_TICKS
+        } else {
+            0
+        };
+        self.current_half_period_ticks() + gap
     }
 
     fn clear(&mut self) {
@@ -2961,13 +2991,15 @@ impl CassettePlayback {
         while remaining_ticks >= self.half_ticks_remaining {
             remaining_ticks -= self.half_ticks_remaining;
             self.level = !self.level;
-            if !self.level {
+            if self.level {
+                self.half_ticks_remaining = self.current_half_period_ticks();
+            } else {
                 self.bit_index = self.bit_index.saturating_add(1);
                 if self.finished() {
                     return;
                 }
+                self.half_ticks_remaining = self.first_half_period_ticks();
             }
-            self.half_ticks_remaining = self.current_half_period_ticks();
         }
 
         self.half_ticks_remaining = self.half_ticks_remaining.saturating_sub(remaining_ticks);
@@ -3004,6 +3036,34 @@ impl CassettePlayback {
             .get(byte_index)
             .is_some_and(|byte| byte & (1 << bit_index) != 0)
     }
+}
+
+/// Where a `.cas` image had blank tape before it was recorded to a file:
+/// the start of the tape, and the byte after each name block's checksum.
+///
+/// Blocks are found by their `$55 $3C` sync and skipped whole by their
+/// length byte, so bytes inside a block are never mistaken for a sync.
+fn cassette_gap_bits(bytes: &[u8]) -> Vec<usize> {
+    let mut gaps = vec![0];
+    let mut index = 0;
+    while index + 3 < bytes.len() {
+        if bytes[index] != 0x55 || bytes[index + 1] != 0x3C {
+            index += 1;
+            continue;
+        }
+        let block_type = bytes[index + 2];
+        let length = usize::from(bytes[index + 3]);
+        // Sync, type, length, data, then the checksum byte.
+        let end = index + 4 + length + 1;
+        if end > bytes.len() {
+            break;
+        }
+        if block_type == 0x00 && end < bytes.len() {
+            gaps.push(end * CASSETTE_BITS_PER_BYTE);
+        }
+        index = end;
+    }
+    gaps
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -5558,6 +5618,13 @@ mod tests {
         assert!(!memory.cassette.line_level());
 
         memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high, port A data selected.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
+        assert_eq!(memory.cassette.position_bits(), 0);
+        assert!(
+            !memory.cassette.line_level(),
+            "blank lead-in holds the line"
+        );
+
         memory.advance_cassette(CASSETTE_ONE_HALF_PERIOD_TICKS);
         assert_eq!(memory.cassette.position_bits(), 0);
         assert!(memory.cassette.line_level());
@@ -5579,9 +5646,56 @@ mod tests {
         assert_eq!(low_value & 0x01, 0);
 
         memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high, port A data selected.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
         memory.advance_cassette(CASSETTE_ONE_HALF_PERIOD_TICKS);
         let (high_value, _) = memory.read_bus(0xFF20);
         assert_eq!(high_value & 0x01, 1);
+    }
+
+    #[test]
+    fn cassette_gaps_fall_at_tape_start_and_after_each_name_block() {
+        let mut tape = vec![0x55; 4];
+        // Name block: sync, type 0, length 2, data, checksum.
+        tape.extend([0x55, 0x3C, 0x00, 0x02, 0x55, 0x3C, 0x41]);
+        let after_name = tape.len();
+        tape.extend([0x55; 4]);
+        // Data block whose payload contains a sync pattern and a type-0 byte.
+        tape.extend([0x55, 0x3C, 0x01, 0x03, 0x55, 0x3C, 0x00, 0x91]);
+        tape.extend([0x55, 0x3C, 0xFF, 0x00, 0xFF]);
+
+        assert_eq!(
+            cassette_gap_bits(&tape),
+            vec![0, after_name * CASSETTE_BITS_PER_BYTE],
+            "only the start and the name block's end get a gap"
+        );
+    }
+
+    #[test]
+    fn cassette_gap_holds_the_line_then_playback_resumes() {
+        let rom = rom_with_reset_vector(0x8000);
+        let mut memory = CocoMemory::new_with_keyboard(&rom, CocoKeyboard::new());
+        // A name block followed by one byte of leader.
+        let tape = vec![0x55, 0x3C, 0x00, 0x00, 0x00, 0x55];
+        let gap_bit = 5 * CASSETTE_BITS_PER_BYTE;
+        memory.cassette.load(tape);
+        memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high: cassette motor relay on.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
+
+        while memory.cassette.position_bits() < gap_bit {
+            memory.advance_cassette(SLOW_CPU_MASTER_TICKS);
+        }
+        let level = memory.cassette.line_level();
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS - SLOW_CPU_MASTER_TICKS);
+        assert_eq!(memory.cassette.position_bits(), gap_bit);
+        assert_eq!(
+            memory.cassette.line_level(),
+            level,
+            "no edges during the gap"
+        );
+
+        // $55 starts with a one bit: the first edge comes a half period later.
+        memory.advance_cassette(SLOW_CPU_MASTER_TICKS + CASSETTE_ONE_HALF_PERIOD_TICKS);
+        assert_ne!(memory.cassette.line_level(), level);
     }
 
     #[test]
@@ -5590,6 +5704,7 @@ mod tests {
         let mut memory = CocoMemory::new_with_keyboard(&rom, CocoKeyboard::new());
         memory.cassette.load(vec![0x02]);
         memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high: cassette motor relay on.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
 
         memory.advance_cassette(CASSETTE_ZERO_HALF_PERIOD_TICKS - 1);
         assert_eq!(memory.cassette.position_bits(), 0);
@@ -5687,6 +5802,7 @@ mod tests {
 
         memory.cassette.load(vec![0x01]);
         memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high: advance cassette to high half-cycle.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
         memory.advance_cassette(CASSETTE_ONE_HALF_PERIOD_TICKS);
         assert_eq!(memory.muxed_audio_source(), (CocoAudioSource::Tape, 1.0));
         assert_sample_near(memory.audio_sample(), ((0.50 + 2.05) / 4.70) * 0.7);
@@ -5838,6 +5954,7 @@ mod tests {
 
         memory.cassette.load(vec![0x01]);
         memory.pia1.write(0x01, 0x3C); // PIA1 CA2 high: advance cassette to high half-cycle.
+        memory.advance_cassette(CASSETTE_MOTOR_GAP_TICKS);
         memory.advance_cassette(CASSETTE_ONE_HALF_PERIOD_TICKS);
         assert_sample_near(memory.audio_sample(), ((0.50 + 2.05) / 4.70) * 0.7);
     }
