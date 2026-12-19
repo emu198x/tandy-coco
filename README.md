@@ -1,7 +1,32 @@
 # tandy-coco
 
-The Tandy Color Computer ("CoCo") 1 and 2: shared wiring, one crate for each
-board, and a headless runtime, as Rust crates you can use on their own.
+A Tandy Color Computer ("CoCo") 1 and 2 emulator for macOS, Linux and Windows,
+and the Rust crates it is built from: shared wiring, one crate for each board,
+and a headless runtime, which you can also use on their own.
+
+## Running the emulator
+
+With [Homebrew](https://brew.sh/), on macOS or Linux:
+
+```sh
+brew install emu198x/tap/emu198x-tandy-coco
+```
+
+Or take an archive for macOS, Linux or Windows from the
+[downloads page](https://emu198x.github.io/downloads/).
+
+You supply the CoCo's own ROMs. Put Color BASIC in `~/.emu198x/roms/tandy-coco/`
+as `bas13.rom` (or `bas12.rom`, `bas11.rom` or `bas10.rom`), and Extended Color
+BASIC, if you have it, as `extbas11.rom` or `extbas10.rom`. Then:
+
+```sh
+emu198x-tandy-coco --model coco2 --tape game.cas --autoload
+```
+
+`--cart`, `--disk`, `--bin` and `--snapshot` load the other media. `--help`
+lists the rest, including scripts, screenshots and the headless checks.
+
+## The crates
 
 | Crate | What it is | Registry |
 |---|---|---|
@@ -11,8 +36,8 @@ board, and a headless runtime, as Rust crates you can use on their own.
 | [`emu198x-runtime-tandy-coco`](https://github.com/emu198x/tandy-coco/tree/main/crates/emu198x-runtime-tandy-coco) | The profile catalogue and the headless runtime wrapper | [crates.io](https://crates.io/crates/emu198x-runtime-tandy-coco) |
 
 Part of [Emu198x](https://emu198x.github.io/), a family of cycle-accurate
-retro-computing emulators. The Emu198x Tandy CoCo binary and the browser
-fleet use these crates.
+retro-computing emulators. The emulator here and Emu198x's browser players use
+these crates.
 
 ## What it models
 
@@ -140,9 +165,12 @@ fails without it.
 ## Releases and licence
 
 Each crate is versioned on its own and bumps only when it changes; see the
-changelog in each crate's directory, for example the
+changelog in each crate's directory, such as
+[the emulator's](https://github.com/emu198x/tandy-coco/blob/main/crates/emu198x-tandy-coco/CHANGELOG.md)
+or the
 [runtime's](https://github.com/emu198x/tandy-coco/blob/main/crates/emu198x-runtime-tandy-coco/CHANGELOG.md).
 Releases go through release-plz: merging its release pull request tags the
-crates and publishes them.
+crates and publishes them. The emulator's tag builds its downloads and its
+Homebrew formula.
 
 Licensed GPL-2.0-or-later.
