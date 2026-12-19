@@ -27,6 +27,12 @@ were recaptured, in the new save format. Recapturing into a fresh directory
 produced frames and audio that `cmp` showed byte-identical to the old ones
 for both boards.
 
+The four `.state` files were recaptured again on 19 December 2026, when tape
+playback began restoring the blank tape before each recording. The recipe's
+tape now sits in that blank lead-in where it had played 80 bits, so the
+cassette's position and timer differ and the saves are a byte longer. Every
+other byte is unchanged, and the frames and audio recaptured byte-identical.
+
 The CoCo save dropped the fields only the Dragon filled. The saves written
 by `emu198x-dragon` (versions 2 and 3 of the shared layout) are refused.
 
@@ -43,14 +49,14 @@ should not change when the save format does.
 
 ## Files
 
-- `coco1.after.state`: SHA-256 `38d350fed2be5abe8b4659ace1995e82d7a3a28a24c040554f5dc4d56c8530cf`
+- `coco1.after.state`: SHA-256 `2dcf4b9f0e915a1debc33e80e1fe48ff778939a8abe209270cec543553a1fcfd`
 - `coco1.audio`: SHA-256 `197ea632d0552c7de41e54613f8ec3301cf2c2432bdfdf857fd1475607ba8018`
 - `coco1.frames`: SHA-256 `f7874dcfb8ccea07b3a0090ced25a2a950fd64ed98ee51a6082449494f534ed7`
-- `coco1.state`: SHA-256 `1382edb6e800fa1ccf9fe4b12e5265ac2cbb4e560c7c17b721228dd9577eba0e`
-- `coco2.after.state`: SHA-256 `16dfc9e3fc5a716c1ec89fbebd92e7fd11a8afc8237f23e57b86a35e15bb6386`
+- `coco1.state`: SHA-256 `6cff650cbf6f3cd2e28e4c503e2cd8e5c4e7ec7ebbfeeb5787b650e90ab1828f`
+- `coco2.after.state`: SHA-256 `d00c4631f8af3532bc9b23f7476a2f41002406188e3e91277bfb093b6dcab5e6`
 - `coco2.audio`: SHA-256 `197ea632d0552c7de41e54613f8ec3301cf2c2432bdfdf857fd1475607ba8018`
 - `coco2.frames`: SHA-256 `f7874dcfb8ccea07b3a0090ced25a2a950fd64ed98ee51a6082449494f534ed7`
-- `coco2.state`: SHA-256 `049a100c786d8f1ce7538d75a5981ea51a554e0ebd7c9d6032f2718baa3b9b29`
+- `coco2.state`: SHA-256 `128da86451847f9cafafc44abc391939985e38f263e3ece0573d84fd4257198a`
 
 ## The control ROM
 
