@@ -7,5 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.67.0](https://github.com/emu198x/tandy-coco/releases/tag/emu198x-tandy-coco-v0.67.0) - 2026-12-19
+
+### Changed
+
+- The Tandy CoCo emulator now has its own releases, so a CoCo fix no longer
+  waits for a release of all of Emu198x. `brew install emu198x/tap/emu198x-tandy-coco`
+  still installs it.
+
+### Fixed
+
+- Cassette tapes load. In 0.54 to 0.66, BASIC stopped every `.cas` tape with
+  `?IO ERROR` before it found the file's name.
+- `--autoload` waits for a tape to finish loading before it types `RUN` or
+  `EXEC`. BASIC stops the motor briefly mid-load, and a command typed then was
+  lost.
+
 Versions up to 0.66 were released with the rest of Emu198x. Their changes are in
 [its changelog](https://github.com/emu198x/emu198x/blob/main/CHANGELOG.md).
