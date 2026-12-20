@@ -18,8 +18,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use emu198x_common_tandy_coco::{COCO_FRAME_CYCLES, ROM_SIZE, StopReason};
 use emu198x_motorola_vdg_6847::{
     TEXT_VISIBLE_FRAMEBUFFER_HEIGHT, TEXT_VISIBLE_FRAMEBUFFER_WIDTH,
-    VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
-    VDG_PAL_OVERSCAN_VISIBLE_X, VDG_PAL_OVERSCAN_VISIBLE_Y,
+    VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH,
+    VDG_NTSC_OVERSCAN_VISIBLE_X, VDG_NTSC_OVERSCAN_VISIBLE_Y,
 };
 use emu198x_runtime_tandy_coco::{CocoRuntime, CocoSessionQueryProvider, Model};
 use emu198x_shell::StopReason as RuntimeStopReason;
@@ -2919,21 +2919,23 @@ impl XroarZoomSource {
                 active_width: emu198x_motorola_vdg_6847::TEXT_FRAMEBUFFER_WIDTH,
                 duplicate_x: true,
             }),
-            (VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH, VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT) => Ok(Self {
-                frame_width: VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
-                active_x: VDG_PAL_OVERSCAN_VISIBLE_X
-                    + emu198x_motorola_vdg_6847::TEXT_LEFT_BORDER_PIXELS * 2,
-                active_y: VDG_PAL_OVERSCAN_VISIBLE_Y
-                    + emu198x_motorola_vdg_6847::TEXT_TOP_BORDER_LINES,
-                active_width: emu198x_motorola_vdg_6847::TEXT_FRAMEBUFFER_WIDTH * 2,
-                duplicate_x: false,
-            }),
+            (VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH, VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT) => {
+                Ok(Self {
+                    frame_width: VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH,
+                    active_x: VDG_NTSC_OVERSCAN_VISIBLE_X
+                        + emu198x_motorola_vdg_6847::TEXT_LEFT_BORDER_PIXELS * 2,
+                    active_y: VDG_NTSC_OVERSCAN_VISIBLE_Y
+                        + emu198x_motorola_vdg_6847::TEXT_TOP_BORDER_LINES,
+                    active_width: emu198x_motorola_vdg_6847::TEXT_FRAMEBUFFER_WIDTH * 2,
+                    duplicate_x: false,
+                })
+            }
             (width, height) => Err(format!(
                 "xroar-zoomed smoke screenshots require RGBA frames of {}x{} or {}x{}; got {:?} {}x{}",
                 TEXT_VISIBLE_FRAMEBUFFER_WIDTH,
                 TEXT_VISIBLE_FRAMEBUFFER_HEIGHT,
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT,
+                VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH,
+                VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT,
                 frame.format,
                 width,
                 height
@@ -4794,13 +4796,13 @@ mod tests {
     }
 
     #[test]
-    fn xroar_zoomed_screenshot_accepts_pal_overscan_frames() {
+    fn xroar_zoomed_screenshot_accepts_ntsc_overscan_frames() {
         let mut pixels =
-            vec![0; VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT * 4];
-        let active_offset = ((VDG_PAL_OVERSCAN_VISIBLE_Y
+            vec![0; VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT * 4];
+        let active_offset = ((VDG_NTSC_OVERSCAN_VISIBLE_Y
             + emu198x_motorola_vdg_6847::TEXT_TOP_BORDER_LINES)
-            * VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH
-            + VDG_PAL_OVERSCAN_VISIBLE_X
+            * VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH
+            + VDG_NTSC_OVERSCAN_VISIBLE_X
             + emu198x_motorola_vdg_6847::TEXT_LEFT_BORDER_PIXELS * 2)
             * 4;
         pixels[active_offset..active_offset + 4].copy_from_slice(&[0xAB, 0xCD, 0xEF, 0xFF]);
@@ -4808,8 +4810,8 @@ mod tests {
             signal: None,
             timestamp: emu198x_shell::MachineTime(0),
             format: PixelFormat::Rgba8888,
-            width: VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
-            height: VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
+            width: VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
+            height: VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
             palette: None,
             pixels,
         };

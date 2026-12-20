@@ -8,7 +8,7 @@ use emu198x_common_tandy_coco::{
     DragonSnapshotRegisters, MatrixKey, ROM_SIZE,
 };
 use emu198x_motorola_vdg_6847::{
-    VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
+    VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH,
 };
 use emu198x_shell::{
     AudioPacket, CapabilitySet, ControlCommand, FirmwareSet, FramePacket, HostIo, InputEvent,
@@ -296,7 +296,7 @@ impl CocoRuntime {
             joystick: CocoJoystickInputState::default(),
             time: MachineTime::default(),
             rgba_framebuffer: Vec::with_capacity(
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
+                VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
             ),
             audio_buffer: Vec::with_capacity(COCO_AUDIO_SAMPLE_RATE as usize / 50),
             tape: None,
@@ -320,7 +320,7 @@ impl CocoRuntime {
             joystick: CocoJoystickInputState::default(),
             time: MachineTime::default(),
             rgba_framebuffer: Vec::with_capacity(
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
+                VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
             ),
             audio_buffer: Vec::with_capacity(COCO_AUDIO_SAMPLE_RATE as usize / 50),
             tape: None,
@@ -543,7 +543,10 @@ impl CocoRuntime {
     }
 
     fn update_rgba_framebuffer(&mut self) {
-        let argb = self.machine.beam_pal_overscan_argb();
+        let argb = emu198x_motorola_vdg_6847::expand_visible_argb_to_ntsc_overscan(
+            self.machine.beam_visible_argb(),
+            emu198x_motorola_vdg_6847::VdgPalette::default().border,
+        );
         self.rgba_framebuffer.clear();
         self.rgba_framebuffer.reserve(argb.len() * 4);
         for pixel in argb {
@@ -954,8 +957,8 @@ impl CocoRuntime {
                 signal: None,
                 timestamp: self.time,
                 format: PixelFormat::Rgba8888,
-                width: VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
-                height: VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
+                width: VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
+                height: VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
                 palette: None,
                 pixels: &self.rgba_framebuffer,
             })?;
@@ -1161,7 +1164,7 @@ impl MachineCore for CocoRuntime {
     ///
     /// This used to quote the plain VDG clock, reasoning that the Atom has the
     /// same chip and so the same two pixels per clock period. The Atom does —
-    /// but this machine emits `beam_pal_overscan_argb`, which writes every VDG
+    /// but this machine emits `expand_visible_argb_to_ntsc_overscan`, which writes every VDG
     /// pixel twice to fill a 744-wide frame. Same chip, twice the framebuffer,
     /// so half the pixel.
     fn display(&self) -> Option<Display> {
@@ -1494,9 +1497,7 @@ impl CocoRuntime {
 
 #[cfg(test)]
 mod tests {
-    use emu198x_motorola_vdg_6847::{
-        TEXT_ROWS, VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
-    };
+    use emu198x_motorola_vdg_6847::TEXT_ROWS;
     use emu198x_shell::{
         AudioCapture, FirmwareImage, FirmwareSet, FramePacket, FrameSink, HostIo, MachineCore,
         MachineTime, MediaImage, MediaKind, MediaSet, NullAudioSink, NullTraceSink, PixelFormat,
@@ -1586,32 +1587,29 @@ mod tests {
     }
 
     #[test]
-    fn runtime_emits_text_framebuffer() {
-        let mut runtime = CocoRuntime::blank(Model::Coco2Ntsc);
-        let mut frame_sink = CaptureFrameSink::default();
-        let mut audio_sink = NullAudioSink;
-        let mut trace_sink = NullTraceSink;
-        let mut host = HostIo {
-            input_events: &[],
-            frame_sink: &mut frame_sink,
-            audio_sink: &mut audio_sink,
-            trace_sink: &mut trace_sink,
-        };
+    fn runtime_emits_ntsc_overscan_on_both_models() {
+        for model in [Model::Coco1Ntsc, Model::Coco2Ntsc] {
+            let mut runtime = CocoRuntime::blank(model);
+            let mut frame_sink = CaptureFrameSink::default();
+            let mut audio_sink = NullAudioSink;
+            let mut trace_sink = NullTraceSink;
+            let mut host = HostIo {
+                input_events: &[],
+                frame_sink: &mut frame_sink,
+                audio_sink: &mut audio_sink,
+                trace_sink: &mut trace_sink,
+            };
 
-        let result = runtime
-            .run_until(MachineTime(64), &mut host)
-            .expect("runtime should run");
+            let result = runtime
+                .run_until(MachineTime(64), &mut host)
+                .expect("runtime should run");
 
-        assert_eq!(result.reached, MachineTime(64));
-        assert_eq!(frame_sink.frames, 1);
-        assert_eq!(
-            frame_sink.last_size,
-            Some((
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
-                VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT as u32
-            ))
-        );
-        assert_eq!(frame_sink.last_format, Some(PixelFormat::Rgba8888));
+            assert_eq!(result.reached, MachineTime(64));
+            assert_eq!(frame_sink.frames, 1);
+            assert_eq!(frame_sink.last_size, Some((744, 262)));
+            assert_eq!(runtime.rgba_framebuffer.len(), 744 * 262 * 4);
+            assert_eq!(frame_sink.last_format, Some(PixelFormat::Rgba8888));
+        }
     }
 
     #[test]

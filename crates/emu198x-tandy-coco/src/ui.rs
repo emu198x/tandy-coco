@@ -25,7 +25,7 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use emu198x_motorola_vdg_6847::{
-    VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH,
+    VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT, VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH,
 };
 use emu198x_runtime_tandy_coco::{CocoRuntime, CocoSessionQueryProvider, Model};
 use emu198x_shell::launch::LaunchError;
@@ -157,8 +157,8 @@ impl UiSystem for CocoSystem {
 
     fn framebuffer_size(&self, _runtime: &Self::Runtime) -> (u32, u32) {
         (
-            VDG_PAL_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
-            VDG_PAL_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
+            VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH as u32,
+            VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT as u32,
         )
     }
 
