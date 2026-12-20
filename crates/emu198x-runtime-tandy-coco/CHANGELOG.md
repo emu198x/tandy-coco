@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.2](https://github.com/emu198x/tandy-coco/compare/emu198x-runtime-tandy-coco-v0.54.1...emu198x-runtime-tandy-coco-v0.54.2) - 2026-12-20
+
+### Fixed
+
+- show both CoCo models in a 262-line NTSC frame
+
 ## [0.54.1](https://github.com/emu198x/tandy-coco/compare/emu198x-runtime-tandy-coco-v0.54.0...emu198x-runtime-tandy-coco-v0.54.1) - 2026-12-19
 
 ### Dependencies
