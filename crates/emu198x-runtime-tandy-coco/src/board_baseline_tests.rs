@@ -139,6 +139,25 @@ fn saved(runtime: &CocoRuntime) -> Vec<u8> {
     runtime.snapshot().expect("snapshot")
 }
 
+/// The original Dragon captures have 25 extra PAL lines on either side.
+/// Keep the independent fixtures and compare all 262 NTSC rows, including
+/// blanking, as well as the original timestamps and pixel format.
+fn baseline(path: &Path, suffix: &str) -> Vec<u8> {
+    let bytes = std::fs::read(path).expect("original file");
+    if suffix != "frames" {
+        return bytes;
+    }
+    let mut frames: Vec<CapturedFrame> = postcard::from_bytes(&bytes).expect("original frames");
+    for frame in &mut frames {
+        assert_eq!((frame.width, frame.height), (744, 312));
+        let stride = 744 * 4;
+        assert_eq!(frame.pixels.len(), stride * 312);
+        frame.pixels = frame.pixels[25 * stride..287 * stride].to_vec();
+        frame.height = 262;
+    }
+    postcard::to_allocvec(&frames).expect("NTSC reference frames")
+}
+
 fn exercise(root: &Path, capture: bool) {
     for model in Model::ALL {
         let id = model.variant_id();
@@ -153,10 +172,7 @@ fn exercise(root: &Path, capture: bool) {
             if capture {
                 std::fs::write(file, value).expect("capture");
             } else {
-                assert!(
-                    value == std::fs::read(file).expect("original file"),
-                    "original {id}.{suffix}"
-                );
+                assert!(value == baseline(&file, suffix), "original {id}.{suffix}");
             }
         }
         let mut restored = CocoRuntime::blank(model);
@@ -169,8 +185,12 @@ fn exercise(root: &Path, capture: bool) {
             .into_iter()
             .zip([after, frames, audio])
         {
-            let expected =
-                std::fs::read(root.join(format!("{id}.{suffix}"))).expect("original output");
+            let file = root.join(format!("{id}.{suffix}"));
+            let expected = if capture {
+                std::fs::read(file).expect("new capture")
+            } else {
+                baseline(&file, suffix)
+            };
             assert!(
                 value == expected,
                 "{id}.{suffix} differs at {:?}",
