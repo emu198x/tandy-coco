@@ -20,7 +20,7 @@ format198x-dragon-data-dragon-disk = "0.2.0"
 format198x-dragon-data-dragon-pak = "0.2.0"
 emu198x-machine-tandy-coco-1 = { path = "../emu198x-machine-tandy-coco-1", version = "0.53.5" }
 emu198x-machine-tandy-coco-2 = { path = "../emu198x-machine-tandy-coco-2", version = "0.53.5" }
-emu198x-motorola-vdg-6847 = "0.1.0"
+emu198x-motorola-vdg-6847 = "0.1.2"
 postcard = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
