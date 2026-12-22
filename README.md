@@ -17,7 +17,9 @@ Or take an archive for macOS, Linux or Windows from the
 
 You supply the CoCo's own ROMs. Put Color BASIC in `~/.emu198x/roms/tandy-coco/`
 as `bas13.rom` (or `bas12.rom`, `bas11.rom` or `bas10.rom`), and Extended Color
-BASIC, if you have it, as `extbas11.rom` or `extbas10.rom`. Then:
+BASIC, if you have it, as `extbas11.rom` or `extbas10.rom`. MAME's `coco` and
+`coco2b` sets work too, as zips or loose files under any name: known ROMs are
+recognised by checksum. Then:
 
 ```sh
 emu198x-tandy-coco --model coco2 --tape game.cas --autoload
