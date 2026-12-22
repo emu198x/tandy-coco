@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.2](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.54.1...emu198x-common-tandy-coco-v0.54.2) - 2026-12-22
+
+### Added
+
+- recognise the CoCo's ROMs by checksum
+
 ## [0.54.1](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.54.0...emu198x-common-tandy-coco-v0.54.1) - 2026-12-19
 
 ### Fixed
