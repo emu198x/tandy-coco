@@ -5,6 +5,7 @@
 //! `emu198x-shell` `MachineCore` trait. It runs bounded MC6809 cycles and emits
 //! the current MC6847 framebuffer as RGBA8888.
 
+mod known_firmware;
 mod machine;
 mod media_serde;
 pub use machine::CocoMachine;
