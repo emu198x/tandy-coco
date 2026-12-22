@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.68.0](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.67.2...emu198x-tandy-coco-v0.68.0) - 2026-12-22
+
+### Added
+
+- [**breaking**] move the runtime to shell 0.45
+
 ## [0.67.2](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.67.1...emu198x-tandy-coco-v0.67.2) - 2026-12-22
 
 ### Added

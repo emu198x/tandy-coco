@@ -7,7 +7,7 @@ edition.workspace = true
 # release.yml, which builds the downloads and the Homebrew formula. Its
 # versions carry on from the suite's, whose releases it shipped in until
 # 0.66.1, so Homebrew always sees an upgrade.
-version = "0.67.2"
+version = "0.68.0"
 publish = false
 license.workspace = true
 repository.workspace = true
@@ -31,7 +31,7 @@ format198x-dragon-data-dragon-disk = "0.2.0"
 format198x-dragon-data-dragon-pak = "0.2.0"
 emu198x-motorola-vdg-6847 = "0.1.2"
 png = { workspace = true }
-emu198x-runtime-tandy-coco = { path = "../emu198x-runtime-tandy-coco", version = "0.54.3" }
+emu198x-runtime-tandy-coco = { path = "../emu198x-runtime-tandy-coco", version = "0.55.0" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror.workspace = true
