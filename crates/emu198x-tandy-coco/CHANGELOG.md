@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.68.1](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.68.0...emu198x-tandy-coco-v0.68.1) - 2026-12-24
+
+### Added
+
+- [**breaking**] end support for Intel Macs
+
 ## [0.68.0](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.67.2...emu198x-tandy-coco-v0.68.0) - 2026-12-22
 
 ### Added
