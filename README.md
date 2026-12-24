@@ -15,6 +15,10 @@ brew install emu198x/tap/emu198x-tandy-coco
 Or take an archive for macOS, Linux or Windows from the
 [downloads page](https://emu198x.github.io/downloads/).
 
+The Mac version is for Apple silicon, and is supported on macOS 15 and later.
+The last version for Intel Macs is
+[0.68.0](https://github.com/emu198x/tandy-coco/releases/tag/emu198x-tandy-coco-v0.68.0).
+
 You supply the CoCo's own ROMs. Put Color BASIC in `~/.emu198x/roms/tandy-coco/`
 as `bas13.rom` (or `bas12.rom`, `bas11.rom` or `bas10.rom`), and Extended Color
 BASIC, if you have it, as `extbas11.rom` or `extbas10.rom`. MAME's `coco` and
