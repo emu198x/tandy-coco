@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.2](https://github.com/emu198x/tandy-coco/compare/emu198x-runtime-tandy-coco-v0.56.1...emu198x-runtime-tandy-coco-v0.56.2) - 2027-01-01
+
+### Fixed
+
+- start the CoCo 1 with Color BASIC 1.3
+
 ## [0.56.1](https://github.com/emu198x/tandy-coco/compare/emu198x-runtime-tandy-coco-v0.56.0...emu198x-runtime-tandy-coco-v0.56.1) - 2027-01-01
 
 ### Fixed
