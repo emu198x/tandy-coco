@@ -946,7 +946,7 @@ fn mcp_state_survives_a_save_and_restore() {
 /// Firmware whose first opcode is illegal, which halts the MC6809.
 fn halting_rom() -> Vec<u8> {
     let mut rom = vec![0xFF; ROM_SIZE];
-    rom[0] = 0x01;
+    rom[..2].copy_from_slice(&[0x10, 0x8D]);
     rom[ROM_SIZE - 2..].copy_from_slice(&[0x80, 0x00]);
     rom
 }

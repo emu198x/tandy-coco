@@ -40,7 +40,13 @@ const SNAPSHOT_MAGIC: &[u8] = b"TCOCO";
 /// The version of the CoCo's own save layout, written straight after
 /// [`SNAPSHOT_MAGIC`]. The shared layout `emu198x-dragon` wrote used versions
 /// 2 and 3; this count starts again at 1.
-const SNAPSHOT_VERSION: u32 = 1;
+///
+/// Version 2 has version 1's layout. Its CPU can be partway through a cycle that
+/// older builds do not know, so they must refuse it.
+const SNAPSHOT_VERSION: u32 = 2;
+
+/// The first version, which still loads.
+const FIRST_SNAPSHOT_VERSION: u32 = 1;
 
 /// The versions of the shared layout that `emu198x-dragon` wrote for CoCos.
 const DRAGON_EMULATOR_SNAPSHOT_VERSIONS: [u32; 2] = [2, 3];
@@ -428,7 +434,7 @@ impl CocoRuntime {
             return Err(unmarked_snapshot_error(bytes));
         };
         let (version, _) = postcard::take_from_bytes::<u32>(body).map_err(invalid)?;
-        if version != SNAPSHOT_VERSION {
+        if !matches!(version, FIRST_SNAPSHOT_VERSION | SNAPSHOT_VERSION) {
             return Err(MachineError::InvalidSnapshot {
                 reason: format!("unsupported snapshot version {version}"),
             });

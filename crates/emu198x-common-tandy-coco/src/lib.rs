@@ -5105,7 +5105,8 @@ mod tests {
         rom[0x0002] = 0xB7; // STA $FF00
         rom[0x0003] = 0xFF;
         rom[0x0004] = 0x00;
-        rom[0x0005] = 0x01; // Illegal opcode stop after the write.
+        rom[0x0005] = 0x10; // 10 8D still halts the CPU.
+        rom[0x0006] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let report = machine.run_cycles(64, 8);
@@ -5115,7 +5116,7 @@ mod tests {
         assert_eq!(
             report.device_accesses[0],
             DeviceAccess {
-                cycle: 7,
+                cycle: 8,
                 rw: false,
                 device: DeviceRegion::Pia0,
                 addr: 0xFF00,
@@ -5130,7 +5131,8 @@ mod tests {
         rom[0x0000] = 0xB6; // LDA $FF00
         rom[0x0001] = 0xFF;
         rom[0x0002] = 0x00;
-        rom[0x0003] = 0x01;
+        rom[0x0003] = 0x10; // 10 8D still halts the CPU.
+        rom[0x0004] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let report = machine.run_cycles(64, 8);
@@ -5140,7 +5142,7 @@ mod tests {
         assert_eq!(
             report.device_accesses[0],
             DeviceAccess {
-                cycle: 5,
+                cycle: 6,
                 rw: true,
                 device: DeviceRegion::Pia0,
                 addr: 0xFF00,
@@ -5153,7 +5155,7 @@ mod tests {
                 cycle: 7,
                 master_tick: 112,
                 pc: 0x8003,
-                opcode: 0x01,
+                opcode: 0x10,
             })
         );
     }
@@ -5166,7 +5168,8 @@ mod tests {
         rom[0x0002] = 0xB7; // STA $9000
         rom[0x0003] = 0x90;
         rom[0x0004] = 0x00;
-        rom[0x0005] = 0x01;
+        rom[0x0005] = 0x10; // 10 8D still halts the CPU.
+        rom[0x0006] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let report = machine.run_cycles(64, 8);
@@ -5176,7 +5179,7 @@ mod tests {
         assert_eq!(
             report.readonly_writes[0],
             ReadonlyWrite {
-                cycle: 7,
+                cycle: 8,
                 addr: 0x9000,
                 value: 0x55,
             }
@@ -5196,7 +5199,8 @@ mod tests {
         rom[0x0007] = 0xB7; // STA $0040
         rom[0x0008] = 0x00;
         rom[0x0009] = 0x40;
-        rom[0x000A] = 0x01;
+        rom[0x000A] = 0x10; // 10 8D still halts the CPU.
+        rom[0x000B] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let mut options = RunOptions::new(8);
@@ -5976,7 +5980,8 @@ mod tests {
     #[test]
     fn machine_reports_halt_for_illegal_opcode() {
         let mut rom = rom_with_reset_vector(0x8000);
-        rom[0x0000] = 0x01;
+        rom[0x0000] = 0x10; // 10 8D still halts the CPU.
+        rom[0x0001] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let report = machine.run_cycles(16, 4);
@@ -5988,7 +5993,7 @@ mod tests {
                 cycle: 2,
                 master_tick: 32,
                 pc: 0x8000,
-                opcode: 0x01,
+                opcode: 0x10,
             })
         );
     }
@@ -6009,7 +6014,8 @@ mod tests {
         rom[0x000A] = 0xB7; // STA $0401: MC6847 diagnostic 'B'.
         rom[0x000B] = 0x04;
         rom[0x000C] = 0x01;
-        rom[0x000D] = 0x01;
+        rom[0x000D] = 0x10; // 10 8D still halts the CPU.
+        rom[0x000E] = 0x8D;
 
         let mut machine = CocoState::new(&rom);
         let report = machine.run_cycles(128, 8);
