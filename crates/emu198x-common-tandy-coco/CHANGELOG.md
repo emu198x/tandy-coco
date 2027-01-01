@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.1](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.55.0...emu198x-common-tandy-coco-v0.55.1) - 2027-01-01
+
+### Fixed
+
+- start a loaded program at its first instruction
+- *(runtime)* start a new save version for the 6809's corrected bus timing
+
 ## [0.55.0](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.54.2...emu198x-common-tandy-coco-v0.55.0) - 2026-12-24
 
 ### Added
