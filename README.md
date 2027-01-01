@@ -145,9 +145,10 @@ shows or does.
   pattern-dependent colour fringing, which CoCo software relies on. The
   exact mapping is not yet established.
   ([emu198x#158](https://github.com/emu198x/emu198x/issues/158))
-- **Undocumented 6809 opcodes.** The 6809 core halts on some undocumented
-  opcodes and indexed postbytes instead of modelling them. Several aliases
-  are done; the six memory aliases still halt.
+- **Ten undocumented 6809 encodings.** Opcodes `10 8D` and `11 8D`, and the
+  eight indexed postbytes that end in `A`, halt the 6809 core because the
+  evidence does not settle them. The rest follow published measurements of
+  real chips.
   ([emu198x#130](https://github.com/emu198x/emu198x/issues/130))
 
 ## Reporting a difference from real hardware

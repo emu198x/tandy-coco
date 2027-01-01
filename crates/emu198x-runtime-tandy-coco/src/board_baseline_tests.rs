@@ -213,6 +213,23 @@ fn boards_continue_identically() {
     exercise(&fixtures(), false);
 }
 
+#[test]
+fn saves_from_before_the_cpu_timing_fix_still_load_and_continue() {
+    for model in Model::ALL {
+        let id = model.variant_id();
+        let old = original(&format!("before-cpu-bus-timing/{id}"));
+        assert_eq!(&old[..6], b"TCOCO\x01");
+        let mut r = CocoRuntime::blank(model);
+        r.restore(&old).expect("version-1 save");
+        let written = saved(&r);
+        assert_eq!(&written[..6], b"TCOCO\x02");
+        assert!(written[6..] == old[6..], "{id} loads whole");
+        let (_, frames, _) = continued(&mut r);
+        let file = fixtures().join(format!("{id}.frames"));
+        assert!(frames == baseline(&file, "frames"), "{id} frames");
+    }
+}
+
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-data/tandy-coco/boards-v1")
 }
@@ -300,8 +317,8 @@ fn a_marked_save_of_another_version_is_refused_and_changes_nothing() {
     let occupied = r.snapshot().expect("occupied receiver snapshot");
     let mut bytes = original("coco2");
     // The version is a one-byte varint straight after the marker.
-    assert_eq!(bytes[SNAPSHOT_MAGIC.len()], 1);
-    for version in [0_u8, 2, 3, 9] {
+    assert_eq!(bytes[SNAPSHOT_MAGIC.len()], 2);
+    for version in [0_u8, 3, 9] {
         bytes[SNAPSHOT_MAGIC.len()] = version;
         let err = r.restore(&bytes).expect_err("another version");
         assert!(matches!(
@@ -314,10 +331,10 @@ fn a_marked_save_of_another_version_is_refused_and_changes_nothing() {
 }
 
 #[test]
-fn a_save_starts_with_the_tcoco_marker_and_version_one() {
+fn a_save_starts_with_the_tcoco_marker_and_version_two() {
     for model in Model::ALL {
         let bytes = original(model.variant_id());
-        assert_eq!(&bytes[..6], b"TCOCO\x01");
+        assert_eq!(&bytes[..6], b"TCOCO\x02");
         assert_eq!(&bytes[..6], &saved(&CocoRuntime::blank(model))[..6]);
     }
 }

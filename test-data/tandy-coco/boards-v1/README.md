@@ -1,4 +1,4 @@
-# Tandy CoCo board saves, version 1
+# Tandy CoCo board saves
 
 The Tandy CoCo's own save format, and the frames and audio that continue
 from it. `emu198x-runtime-tandy-coco` reads these in
@@ -8,7 +8,7 @@ project-owned synthetic inputs.
 Per board (`coco1`, `coco2`):
 
 - `<id>.state`: the saved runtime before three native frames. A CoCo save
-  starts with the ASCII marker `TCOCO` and the layout version, 1.
+  starts with the ASCII marker `TCOCO` and the layout version, now 2.
 - `<id>.after.state`: the saved runtime after those three frames.
 - `<id>.frames`: all pixels, dimensions and timestamps of the three frames.
 - `<id>.audio`: the float audio sample bits of the three frames.
@@ -49,14 +49,14 @@ should not change when the save format does.
 
 ## Files
 
-- `coco1.after.state`: SHA-256 `2dcf4b9f0e915a1debc33e80e1fe48ff778939a8abe209270cec543553a1fcfd`
-- `coco1.audio`: SHA-256 `197ea632d0552c7de41e54613f8ec3301cf2c2432bdfdf857fd1475607ba8018`
+- `coco1.after.state`: SHA-256 `6c34e842c7b05e962986286dbd0b496b0ac0fd8ab4e497efd7028d37755d1e6e`
+- `coco1.audio`: SHA-256 `02a06ad3dfa698932916b53a45aca2602aa9d96714796a86eef10285d2778ebb`
 - `coco1.frames`: SHA-256 `f7874dcfb8ccea07b3a0090ced25a2a950fd64ed98ee51a6082449494f534ed7`
-- `coco1.state`: SHA-256 `6cff650cbf6f3cd2e28e4c503e2cd8e5c4e7ec7ebbfeeb5787b650e90ab1828f`
-- `coco2.after.state`: SHA-256 `d00c4631f8af3532bc9b23f7476a2f41002406188e3e91277bfb093b6dcab5e6`
-- `coco2.audio`: SHA-256 `197ea632d0552c7de41e54613f8ec3301cf2c2432bdfdf857fd1475607ba8018`
+- `coco1.state`: SHA-256 `c0849d23f2f42feed32e1db230bccddce22de23b3debeffc170d42ef163ba7a9`
+- `coco2.after.state`: SHA-256 `c1373e6d1ed848d8019a590927cb402e689a9b6d14a68e6746d1467453c83e1c`
+- `coco2.audio`: SHA-256 `02a06ad3dfa698932916b53a45aca2602aa9d96714796a86eef10285d2778ebb`
 - `coco2.frames`: SHA-256 `f7874dcfb8ccea07b3a0090ced25a2a950fd64ed98ee51a6082449494f534ed7`
-- `coco2.state`: SHA-256 `128da86451847f9cafafc44abc391939985e38f263e3ece0573d84fd4257198a`
+- `coco2.state`: SHA-256 `1c4ff0c21c47934b89bfa1e5f8bc47fbfe6c01aa51dd653f615be54f79d265a2`
 
 ## The control ROM
 
@@ -88,3 +88,14 @@ directory stands alone when the CoCo moves to its own repository.
 
 - `written-by-emu198x-dragon/coco2.state`: SHA-256 `7668baf44eeabeb32ff3d3cf08f4475363adc107bcd5aa4116805c8e0363b798`
 - `written-by-emu198x-dragon/dragon32.state`: SHA-256 `ee1bb9dbb2e6843758764c9cbac430a21fb116e4e215de66a610948aea25110e`
+
+## The 6809 timing change
+
+On 1 January 2027 the 6809 core moved each memory access to its documented bus
+cycle. The guest's writes to the DAC now land one cycle later, so the `.state`,
+`.after.state` and `.audio` files were recaptured. The frames are unchanged.
+The saves from before are kept here, to prove that they still load and give the
+same frames.
+
+- `before-cpu-bus-timing/coco1.state`: SHA-256 `6cff650cbf6f3cd2e28e4c503e2cd8e5c4e7ec7ebbfeeb5787b650e90ab1828f`
+- `before-cpu-bus-timing/coco2.state`: SHA-256 `128da86451847f9cafafc44abc391939985e38f263e3ece0573d84fd4257198a`
