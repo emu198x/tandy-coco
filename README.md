@@ -103,11 +103,12 @@ hardware.
 |---|---|
 | Start-up with no manufacturer ROM | A guest ROM written for this project. It shows the 6809 fetches its reset vector, the VDG draws a frame from display RAM, and the machine runs; it does not show the real firmware boots. Both machine crates. |
 | Board identity | The boards' own construction rules: each accepts only its memory model and video standard. The tests name no hardware source. Both machine crates. |
-| Real Color BASIC boot | Color BASIC 1.2 or 1.3 with Extended Color BASIC 1.1, identified by CRC-32 against MAME's set. The test types `PRINT 7*6` and `PRINT 7+6` and checks the answers. The ROMs are local files, so it is ignored by default. Runtime crate. |
+| Real Color BASIC boot | Color BASIC 1.2 and 1.3 on the CoCo 1, and 1.3 on the CoCo 2, each with Extended Color BASIC 1.1, identified by CRC-32 against MAME's set. The test types `PRINT 7*6`, `PRINT 7+6` and `PRINT MEM` and checks the answers. The ROMs are local files, so it is ignored by default. Runtime crate. |
 | Saves, frames and audio | Frozen frames and audio from the original machine at commit `796fde9e0`, byte-identical to the older Dragon fixtures, with saves recaptured in the CoCo's own format. They record this code's behaviour; the fixture notes name no hardware source. Runtime crate. |
 | Keyboard matrix | A source comment says MAME's `coco12.cpp` keyboard port gives the layout. No test is named. Shared wiring. |
 | NTSC frame sync | A source comment says the FS rise follows MAME's `mc6847.cpp`, which gives line 248 counted from the top border. No test is named. Shared wiring. |
-| Shared-wiring unit tests | 74 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
+| SAM page bit | Motorola's SN74LS783/MC6883 and SN74LS785 data sheet: P1 picks a 32 KiB page only when the SAM is set for 64 KiB of RAM. Shared wiring. |
+| Shared-wiring unit tests | 81 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
 | Debug surface and snapshots | Disassembly through the 6809 spec crate, and a run-snapshot-restore round trip on a blank machine. These check this crate's own behaviour. Runtime crate. |
 
 No test here compares the crates with a recording from a real CoCo.
