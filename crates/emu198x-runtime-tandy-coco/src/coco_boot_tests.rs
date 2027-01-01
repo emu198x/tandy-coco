@@ -52,7 +52,7 @@ fn run(
         .expect("firmware settles at its input loop");
     HeadlessScript {
         steps: vec![ScriptStep::TypeString {
-            text: "PRINT 7*6\nPRINT 7+6\n".into(),
+            text: "PRINT 7*6\nPRINT 7+6\nPRINT MEM\n".into(),
             hold_frames: Some(8),
             settle_frames: Some(60),
         }],
@@ -73,6 +73,10 @@ fn run(
         text.contains(&"42") && text.contains(&"13"),
         "real BASIC must evaluate both typed symbols: {text:?}"
     );
+    assert!(
+        text.contains(&"24871"),
+        "both boards leave Extended Color BASIC 32 KiB to use: {text:?}"
+    );
     assert!(!text.iter().any(|s| s.contains("ERROR")), "{text:?}");
 }
 #[test]
@@ -82,6 +86,18 @@ fn coco1_real_basic_boots_and_evaluates_typed_print() {
         Model::Coco1Ntsc,
         "bas12.rom",
         0x5436_8805,
+        emu198x_common_tandy_coco::CocoHardware::Coco1,
+    );
+}
+/// Color BASIC 1.3 sets the SAM's page bit on this board, which must not move
+/// the processor's RAM away from the display's (emu198x#3148).
+#[test]
+#[ignore = "FIXTURE: needs Color BASIC 1.3 and Extended Color BASIC 1.1 in EMU198X_COCO_BOARD_ROM_DIR"]
+fn coco1_boots_color_basic_1_3_and_evaluates_typed_print() {
+    run(
+        Model::Coco1Ntsc,
+        "bas13.rom",
+        0xD8F4_D15E,
         emu198x_common_tandy_coco::CocoHardware::Coco1,
     );
 }
