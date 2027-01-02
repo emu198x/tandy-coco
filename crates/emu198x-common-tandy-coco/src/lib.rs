@@ -99,6 +99,44 @@ pub enum VideoStandard {
     Ntsc,
 }
 
+/// The colour burst an NTSC CoCo puts on a scanline.
+///
+/// The receiver takes its colour reference from the burst, so the same dots
+/// decode to different colours after each of these.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColourBurst {
+    /// The MC6847's own burst, a dip on its øB output.
+    #[default]
+    Vdg,
+    /// The board's replacement for the burst the MC6847 leaves out of its
+    /// two-colour buff modes, a dip on øA instead.
+    Board,
+}
+
+impl ColourBurst {
+    /// The burst that follows from the VDG's control pins.
+    ///
+    /// The VDG leaves its burst out in graphics modes with CSS and GM0 high
+    /// (Motorola, *Microprocessors Data Manual*, 1981, MC6847 waveforms). On a
+    /// CoCo 2 a 555 then pulls øA low for about 10 µs after each horizontal
+    /// sync, and "both GM0 and CSS must be high" for it; A/G doesn't matter
+    /// (Tandy, *Color Computer 2 Service Manual*, 26-3026/3027, section 4.5).
+    ///
+    /// The CoCo 1's schematic (Radio Shack, *TRS-80 Color Computer Technical
+    /// Reference Manual*, 1981) has no such circuit, and what a television does
+    /// with no burst at all is its own affair. Owners saw the same pair of
+    /// colours before the CoCo 2 was sold (*The Rainbow*, June 1982), so the
+    /// CoCo 1 is treated alike wherever its VDG leaves the burst out.
+    const fn for_control(control: VdgControl, model: CocoHardwareModel) -> Self {
+        let board_acts = control.graphics || matches!(model, CocoHardwareModel::Coco64k);
+        if board_acts && control.css && control.gm & 1 != 0 {
+            Self::Board
+        } else {
+            Self::Vdg
+        }
+    }
+}
+
 impl VideoStandard {
     const fn frame_master_ticks(self) -> u64 {
         match self {
@@ -2474,6 +2512,14 @@ struct BeamVideo {
     css_b: bool,
     pending_samples: Vec<VdgSampleTrace>,
     standard: VideoStandard,
+    /// One entry for each line of `frame`. Presentation metadata that the next
+    /// frame rewrites, so saves leave it out.
+    #[serde(skip, default = "ordinary_bursts")]
+    bursts: [ColourBurst; TEXT_VISIBLE_FRAMEBUFFER_HEIGHT],
+}
+
+const fn ordinary_bursts() -> [ColourBurst; TEXT_VISIBLE_FRAMEBUFFER_HEIGHT] {
+    [ColourBurst::Vdg; TEXT_VISIBLE_FRAMEBUFFER_HEIGHT]
 }
 
 impl BeamVideo {
@@ -2497,6 +2543,7 @@ impl BeamVideo {
             css_b: false,
             pending_samples: Vec::new(),
             standard: VideoStandard::Pal,
+            bursts: ordinary_bursts(),
         }
     }
 
@@ -2648,6 +2695,11 @@ impl BeamVideo {
 
     fn render_border_line(&mut self, memory: &CocoMemory, line: usize) {
         self.ensure_control_initialized(memory);
+        // The burst is on the back porch, which has just ended.
+        self.bursts[line] = ColourBurst::for_control(
+            VdgControl::from_dragon_pia1_port_b(memory.pia1.pb),
+            memory.model,
+        );
         self.apply_pending_css_changes(line_start_cycle(line));
         let palette = VdgPalette::default();
         let start = line * emu198x_motorola_vdg_6847::TEXT_VISIBLE_FRAMEBUFFER_WIDTH;
@@ -3759,6 +3811,12 @@ impl CocoState {
     #[must_use]
     pub fn beam_visible_argb(&self) -> &[u32] {
         self.video.frame()
+    }
+
+    /// The colour burst that preceded each line of [`Self::beam_visible_argb`].
+    #[must_use]
+    pub fn beam_colour_bursts(&self) -> &[ColourBurst] {
+        &self.video.bursts
     }
 
     /// Return the current MC6847 beam phase within the emulated PAL frame.
@@ -5281,6 +5339,37 @@ mod tests {
         assert_eq!(machine.pia1_pins_b(), 0xfc);
         assert_eq!(machine.text_screen_base(), 0x0600);
         assert_eq!(machine.sam_video_mode(), 6);
+    }
+
+    #[test]
+    fn the_board_replaces_the_burst_only_with_gm0_and_css_high() {
+        let burst =
+            |pb, model| ColourBurst::for_control(VdgControl::from_dragon_pia1_port_b(pb), model);
+        for model in [CocoHardwareModel::Coco, CocoHardwareModel::Coco64k] {
+            assert_eq!(burst(0xF8, model), ColourBurst::Board); // PMODE 4, SCREEN 1,1
+            assert_eq!(burst(0xF0, model), ColourBurst::Vdg); // PMODE 4, SCREEN 1,0
+            assert_eq!(burst(0xE8, model), ColourBurst::Vdg); // PMODE 3, SCREEN 1,1
+            assert_eq!(burst(0x08, model), ColourBurst::Vdg); // text, SCREEN 0,1
+        }
+        // Semigraphics 6: the CoCo 2's circuit ignores A/G, and a CoCo 1 has
+        // only the VDG, which keeps its burst there.
+        assert_eq!(burst(0x18, CocoHardwareModel::Coco), ColourBurst::Vdg);
+        assert_eq!(burst(0x18, CocoHardwareModel::Coco64k), ColourBurst::Board);
+    }
+
+    #[test]
+    fn each_line_keeps_the_burst_it_was_drawn_with() {
+        let mut machine = CocoState::new(&rom_with_reset_vector(0x8000));
+        machine.memory.pia1.pb = 0xF8;
+        let half = line_start_cycle(100);
+        machine.video.tick(&machine.memory, half, None);
+        machine.memory.pia1.pb = 0xE0;
+        machine.video.apply_vdg_control_change(&machine.memory);
+        let rest = line_start_cycle(TEXT_VISIBLE_FRAMEBUFFER_HEIGHT - 1) + 1 - half;
+        machine.video.tick(&machine.memory, rest, None);
+        let bursts = machine.beam_colour_bursts();
+        assert!(bursts[..100].iter().all(|&b| b == ColourBurst::Board));
+        assert!(bursts[100..].iter().all(|&b| b == ColourBurst::Vdg));
     }
 
     #[test]
