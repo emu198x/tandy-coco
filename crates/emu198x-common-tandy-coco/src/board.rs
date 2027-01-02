@@ -40,10 +40,17 @@ impl<B: CocoBoard> CocoCore<B> {
         }
     }
     /// Bind legacy state without resetting any hardware or pending phase.
-    pub fn from_state(state: CocoState) -> Result<Self, String> {
+    pub fn from_state(mut state: CocoState) -> Result<Self, String> {
         if !B::accepts(state.hardware_model()) || state.video_standard() != B::VIDEO {
             return Err("snapshot state belongs to another CoCo board".into());
         }
+        // A save holds the picture but not its bursts. The mode the program is
+        // in now describes them until the next frame is drawn.
+        let control = VdgControl::from_dragon_pia1_port_b(state.memory.pia1.pb);
+        state
+            .video
+            .bursts
+            .fill(ColourBurst::for_control(control, state.memory.model));
         Ok(Self {
             state,
             board: std::marker::PhantomData,
@@ -269,6 +276,10 @@ impl<B: CocoBoard> CocoCore<B> {
     /// Delegate to the unchanged hardware state.
     pub fn beam_visible_argb(&self) -> &[u32] {
         self.state.beam_visible_argb()
+    }
+    /// Delegate to the unchanged hardware state.
+    pub fn beam_colour_bursts(&self) -> &[ColourBurst] {
+        self.state.beam_colour_bursts()
     }
     /// Delegate to the unchanged hardware state.
     pub fn video_phase(&self) -> CocoVideoPhase {
