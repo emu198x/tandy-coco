@@ -51,8 +51,10 @@ This is a whole machine, not a single chip. `emu198x-common-tandy-coco`
 wires together:
 
 - **CPU:** an MC6809.
-- **Memory:** 32 KiB of RAM with SAM-backed paging, and a mirrored 16 KiB
-  Color BASIC ROM.
+- **Memory:** a mirrored 16 KiB Color BASIC ROM and SAM-backed paging over
+  32 KiB of RAM on the CoCo 1 and 64 KiB on the CoCo 2. The CoCo 1 is a board
+  with two banks of 16K chips. It has nothing extra to find: in the SAM's
+  all-RAM map, the upper half repeats the lower.
 - **I/O:** two MC6821 PIAs and the MC6883 SAM latches.
 - **Video:** an MC6847 VDG.
 - **Keyboard:** the matrix, with the joystick axes and the cartridge
@@ -108,7 +110,8 @@ hardware.
 | Keyboard matrix | A source comment says MAME's `coco12.cpp` keyboard port gives the layout. No test is named. Shared wiring. |
 | NTSC frame sync | A source comment says the FS rise follows MAME's `mc6847.cpp`, which gives line 248 counted from the top border. No test is named. Shared wiring. |
 | SAM page bit | Motorola's SN74LS783/MC6883 and SN74LS785 data sheet: P1 picks a 32 KiB page only when the SAM is set for 64 KiB of RAM, and not in the all-RAM map. XRoar lets P1 page there too; I follow the data sheet, as MAME does. Shared wiring. |
-| Shared-wiring unit tests | 81 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
+| CoCo 1 RAM in the all-RAM map | Motorola's data sheet: with 16K chips the SAM puts out no A15. Radio Shack's own memory test, from *TRS-80 Technical Bulletin* CC:19 (1983), prints `32K` on the CoCo 1 and `64K` on the CoCo 2 with the real ROMs. Shared wiring and runtime crate. |
+| Shared-wiring unit tests | 84 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
 | Debug surface and snapshots | Disassembly through the 6809 spec crate, and a run-snapshot-restore round trip on a blank machine. These check this crate's own behaviour. Runtime crate. |
 
 No test here compares the crates with a recording from a real CoCo.
@@ -135,9 +138,22 @@ These are places where I don't know that the crates are right.
   frequency are named for XRoar in the source. Nothing in this repository records a
   comparison with a recording of a real CoCo.
 
+- **A CoCo 1 told it has 64K chips.** A program can set the SAM for 64K chips
+  on a board that has 16K ones. The chips then see strobes they weren't wired
+  for, and I have no source for the result. The emulator keeps the same 32 KiB,
+  repeated.
+- **Writes over the ROM on a CoCo 1.** On an unmodified early board, a write to
+  the ROM's addresses in the all-RAM map leaves the ROM driving the bus as well,
+  so two bytes fight. The emulator stores the processor's byte.
+
 ## Not modelled
 
-These two are recorded against the chip crates, and they change what a CoCo
+- **A 32K CoCo 1 with 64K chips in it.** Radio Shack's early 32K kits used 64K
+  chips with faults in one half, and its later ones used good 64K chips
+  (*TRS-80 Technical Bulletin* CC:19, 1983). Some owners got 64 KiB from them.
+  This one never does.
+
+The next two are recorded against the chip crates, and they change what a CoCo
 shows or does.
 
 - **Artifact colours in the densest two-colour graphics mode.** The MC6847
