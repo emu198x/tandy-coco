@@ -256,6 +256,10 @@ impl CocoMachine {
         dispatch!(self,m=>m.beam_visible_argb())
     }
     /// Delegate to the active fixed board.
+    pub fn beam_colour_bursts(&self) -> &[ColourBurst] {
+        dispatch!(self,m=>m.beam_colour_bursts())
+    }
+    /// Delegate to the active fixed board.
     pub fn video_phase(&self) -> CocoVideoPhase {
         dispatch!(self,m=>m.video_phase())
     }

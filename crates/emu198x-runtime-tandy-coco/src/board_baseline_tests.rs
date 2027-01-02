@@ -9,7 +9,12 @@ use std::path::{Path, PathBuf};
 struct Frames(Vec<CapturedFrame>);
 impl FrameSink for Frames {
     fn push_frame(&mut self, p: FramePacket<'_>) -> Result<(), MachineError> {
-        self.0.push(CapturedFrame::from_packet(p));
+        // The baselines hold the picture alone. They are older than the
+        // composite signal that now comes with it, which has its own tests.
+        self.0.push(CapturedFrame::from_packet(FramePacket {
+            signal: None,
+            ..p
+        }));
         Ok(())
     }
 }
@@ -337,4 +342,16 @@ fn a_save_starts_with_the_tcoco_marker_and_version_two() {
         assert_eq!(&bytes[..6], b"TCOCO\x02");
         assert_eq!(&bytes[..6], &saved(&CocoRuntime::blank(model))[..6]);
     }
+}
+
+#[test]
+fn saves_leave_the_artifact_colour_choice_to_the_host() {
+    let plain = CocoRuntime::blank(Model::Coco2Ntsc);
+    let mut swapped = CocoRuntime::blank(Model::Coco2Ntsc);
+    swapped.set_artifact_colours_swapped(true);
+    assert_eq!(saved(&plain), saved(&swapped));
+    swapped.restore(&saved(&plain)).expect("own save");
+    assert!(swapped.artifact_colours_swapped());
+    swapped.reset(ResetKind::Hard);
+    assert!(swapped.artifact_colours_swapped());
 }

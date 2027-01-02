@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::machine::CocoMachine;
+use crate::signal::CompositeEncoder;
 use crate::{Model, profile_for};
 use emu198x_shell::display::Display;
 
@@ -194,6 +195,7 @@ pub struct CocoRuntime {
     joystick: CocoJoystickInputState,
     time: MachineTime,
     rgba_framebuffer: Vec<u8>,
+    composite: CompositeEncoder,
     audio_buffer: Vec<f32>,
     tape: Option<CasImage>,
     tape_bytes: Vec<u8>,
@@ -304,6 +306,7 @@ impl CocoRuntime {
             rgba_framebuffer: Vec::with_capacity(
                 VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
             ),
+            composite: CompositeEncoder::default(),
             audio_buffer: Vec::with_capacity(COCO_AUDIO_SAMPLE_RATE as usize / 50),
             tape: None,
             tape_bytes: Vec::new(),
@@ -328,6 +331,7 @@ impl CocoRuntime {
             rgba_framebuffer: Vec::with_capacity(
                 VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH * VDG_NTSC_OVERSCAN_FRAMEBUFFER_HEIGHT * 4,
             ),
+            composite: CompositeEncoder::default(),
             audio_buffer: Vec::with_capacity(COCO_AUDIO_SAMPLE_RATE as usize / 50),
             tape: None,
             tape_bytes: Vec::new(),
@@ -336,6 +340,25 @@ impl CocoRuntime {
             program: None,
             snapshot: None,
         }
+    }
+
+    /// Whether PMODE 4's two artifact colours are the other way round.
+    #[must_use]
+    pub const fn artifact_colours_swapped(&self) -> bool {
+        self.composite.colours_swapped
+    }
+
+    /// Choose which way round PMODE 4's two artifact colours are.
+    ///
+    /// The MC6847 "will power-up using either the rising or falling edge of
+    /// the clock" (Motorola, *MC6847/MC6847Y Video Display Generator*, 1984,
+    /// Clock), which puts its dots on one half or the other of the colour
+    /// subcarrier's cycle. A real CoCo picks by chance each time it is
+    /// switched on. This one always starts the same way, and the host chooses
+    /// the other. Only the composite signal changes. The choice outlives a
+    /// reset, and saves leave it out, as they do every display setting.
+    pub const fn set_artifact_colours_swapped(&mut self, swapped: bool) {
+        self.composite.colours_swapped = swapped;
     }
 
     /// Returns the model this runtime emulates.
@@ -964,7 +987,10 @@ impl CocoRuntime {
         self.machine.drain_audio_samples(&mut self.audio_buffer);
         if !one_frame || completed {
             host.frame_sink.push_frame(FramePacket {
-                signal: None,
+                signal: Some(self.composite.encode(
+                    self.machine.beam_visible_argb(),
+                    self.machine.beam_colour_bursts(),
+                )),
                 timestamp: self.time,
                 format: PixelFormat::Rgba8888,
                 width: VDG_NTSC_OVERSCAN_FRAMEBUFFER_WIDTH as u32,

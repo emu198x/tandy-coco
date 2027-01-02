@@ -210,3 +210,27 @@ fn coco2_has_64k_of_ram_in_the_all_ram_map() {
         "85",
     );
 }
+
+/// BASIC's own PMODE 4 in both colour sets, through the real ROMs to the signal.
+#[test]
+#[ignore = "FIXTURE: needs Color BASIC 1.3 and Extended Color BASIC 1.1 in EMU198X_COCO_BOARD_ROM_DIR"]
+fn pmode_4_asks_for_the_board_burst_only_in_the_buff_set() {
+    use emu198x_common_tandy_coco::ColourBurst;
+    for (set, expected) in [(1, ColourBurst::Board), (0, ColourBurst::Vdg)] {
+        let mut session = boot(
+            Model::Coco2Ntsc,
+            "bas13.rom",
+            0xD8F4_D15E,
+            emu198x_common_tandy_coco::CocoHardware::Coco2,
+        );
+        type_and_read(
+            &mut session,
+            &format!("10 PMODE4,1:PCLS:SCREEN1,{set}\n20 GOTO 20\nRUN\n"),
+        );
+        let bursts = session.machine().machine().beam_colour_bursts();
+        assert!(bursts.iter().all(|&burst| burst == expected), "set {set}");
+        let frame = session.latest_frame().expect("frame");
+        let signal = frame.signal.as_ref().expect("composite signal");
+        assert_eq!(signal.codes.len() * 4, frame.pixels.len());
+    }
+}
