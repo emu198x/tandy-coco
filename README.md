@@ -107,7 +107,7 @@ hardware.
 | Saves, frames and audio | Frozen frames and audio from the original machine at commit `796fde9e0`, byte-identical to the older Dragon fixtures, with saves recaptured in the CoCo's own format. They record this code's behaviour; the fixture notes name no hardware source. Runtime crate. |
 | Keyboard matrix | A source comment says MAME's `coco12.cpp` keyboard port gives the layout. No test is named. Shared wiring. |
 | NTSC frame sync | A source comment says the FS rise follows MAME's `mc6847.cpp`, which gives line 248 counted from the top border. No test is named. Shared wiring. |
-| SAM page bit | Motorola's SN74LS783/MC6883 and SN74LS785 data sheet: P1 picks a 32 KiB page only when the SAM is set for 64 KiB of RAM. Shared wiring. |
+| SAM page bit | Motorola's SN74LS783/MC6883 and SN74LS785 data sheet: P1 picks a 32 KiB page only when the SAM is set for 64 KiB of RAM, and not in the all-RAM map. XRoar lets P1 page there too; I follow the data sheet, as MAME does. Shared wiring. |
 | Shared-wiring unit tests | 81 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
 | Debug surface and snapshots | Disassembly through the 6809 spec crate, and a run-snapshot-restore round trip on a blank machine. These check this crate's own behaviour. Runtime crate. |
 
