@@ -41,6 +41,7 @@ pub struct Coco {
     pub bin: Option<PathBuf>,
     pub snapshot: Option<PathBuf>,
     pub autoload: bool,
+    pub swap_artifact_colours: bool,
     pub cycles: u64,
     pub type_command: Option<String>,
     pub disk_output: Option<PathBuf>,
@@ -78,6 +79,7 @@ impl Default for Coco {
             bin: None,
             snapshot: None,
             autoload: false,
+            swap_artifact_colours: false,
             cycles: DEFAULT_CYCLES,
             type_command: None,
             disk_output: None,
@@ -175,7 +177,11 @@ impl MachineApp for Coco {
     --bin PATH          DragonDOS .BIN program image; .zip archives are accepted
     --snapshot PATH     PC-Dragon PAK snapshot; .zip archives are accepted
     --autoload          type CLOAD/CLOADM, wait for load, then type RUN/EXEC (window)
+    --swap-artifact-colours
+                        start with PMODE 4's two artifact colours the other way round
+                        (needs --video signal or --video modern)
     Without --video the window opens on the crt filter, not raw.
+    --video signal shows the colours an NTSC television makes from PMODE 4's dots.
 
 Headless harness (each of these selects headless mode and takes --cycles, not --frames):
     --cycles N         bus cycles to run after --type-command [default: 100000]; rounded up to whole frames
@@ -232,6 +238,7 @@ Headless harness (each of these selects headless mode and takes --cycles, not --
     Shift            CoCo Shift
     Backspace        CoCo Clear
     F1               CoCo Break
+    F2               swap PMODE 4's two artifact colours (with a signal display)
     Gamepad          left stick / d-pad drives CoCo joystick 1; South/East fire
     Machine menu     switch between the CoCo 1 and CoCo 2 live";
 
@@ -259,6 +266,7 @@ Headless harness (each of these selects headless mode and takes --cycles, not --
             "--bin" => self.bin = Some(args.path(flag)?),
             "--snapshot" => self.snapshot = Some(args.path(flag)?),
             "--autoload" => self.autoload = true,
+            "--swap-artifact-colours" => self.swap_artifact_colours = true,
             "--cycles" => self.cycles = parse_u64(&args.value(flag)?, flag).map_err(usage)?,
             "--type-command" => self.type_command = Some(args.value(flag)?),
             "--disk-output" => self.disk_output = Some(args.path(flag)?),
@@ -414,6 +422,7 @@ mod tests {
             "--tape",
             "program.cas",
             "--autoload",
+            "--swap-artifact-colours",
             "--scale",
             "3",
             "--video",
@@ -423,6 +432,8 @@ mod tests {
         assert_eq!(app.model, Model::Coco2Ntsc);
         assert_eq!(app.tape, Some(PathBuf::from("program.cas")));
         assert!(app.autoload);
+        assert!(app.swap_artifact_colours);
+        assert!(!Coco::default().swap_artifact_colours);
         assert_eq!(common.scale, Some(3));
         assert_eq!(common.video.as_deref(), Some("raw"));
         assert_eq!(mode, Mode::Ui);

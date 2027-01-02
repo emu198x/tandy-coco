@@ -186,6 +186,18 @@ impl UiSystem for CocoSystem {
         map_coco_keys(code)
     }
 
+    /// F2 turns PMODE 4's two artifact colours round, for a game that asks for
+    /// a key when its title screen is the wrong colour.
+    fn handle_key(&mut self, runtime: &mut Self::Runtime, code: KeyCode, pressed: bool) -> bool {
+        if code != KeyCode::F2 {
+            return false;
+        }
+        if pressed {
+            runtime.set_artifact_colours_swapped(!runtime.artifact_colours_swapped());
+        }
+        true
+    }
+
     fn tape_playing(&self, runtime: &Self::Runtime) -> bool {
         runtime.machine().cassette_motor_on()
     }
@@ -209,12 +221,14 @@ impl UiSystem for CocoSystem {
         let model = Model::from_variant_id(variant).ok_or(MachineError::UnsupportedOperation {
             operation: "unknown CoCo variant",
         })?;
+        let swapped = runtime.artifact_colours_swapped();
         *runtime =
             build_variant::<CocoRuntime>(model, &FirmwareOverrides::none()).map_err(|err| {
                 MachineError::Host {
                     reason: err.to_string(),
                 }
             })?;
+        runtime.set_artifact_colours_swapped(swapped);
         self.current = model;
         Ok(())
     }
@@ -234,7 +248,9 @@ impl UiApp for Coco {
     /// Resolve catalogue firmware, mount startup media, then perform the
     /// window's existing tape-autoload sequence when requested.
     fn build_ui_runtime(&self) -> Result<CocoRuntime, LaunchError> {
-        build_runtime(self).map_err(|err| LaunchError::Run(err.to_string()))
+        let mut runtime = build_runtime(self).map_err(|err| LaunchError::Run(err.to_string()))?;
+        runtime.set_artifact_colours_swapped(self.swap_artifact_colours);
+        Ok(runtime)
     }
 }
 
@@ -557,6 +573,20 @@ mod tests {
         assert_eq!(map_coco_keys(KeyCode::NumpadEnter), Some(&["enter"][..]));
         assert_eq!(map_coco_keys(KeyCode::Delete), Some(&["clear"][..]));
         assert_eq!(map_coco_keys(KeyCode::Semicolon), Some(&[";"][..]));
+    }
+
+    #[test]
+    fn f2_swaps_the_artifact_colours_once_a_press() {
+        let mut system = CocoSystem {
+            current: Model::Coco2Ntsc,
+        };
+        let mut runtime = CocoRuntime::blank(Model::Coco2Ntsc);
+        assert!(system.handle_key(&mut runtime, KeyCode::F2, true));
+        assert!(system.handle_key(&mut runtime, KeyCode::F2, false));
+        assert!(runtime.artifact_colours_swapped());
+        system.handle_key(&mut runtime, KeyCode::F2, true);
+        assert!(!runtime.artifact_colours_swapped());
+        assert!(!system.handle_key(&mut runtime, KeyCode::F1, true));
     }
 
     #[test]

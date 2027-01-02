@@ -32,6 +32,19 @@ emu198x-tandy-coco --model coco2 --tape game.cas --autoload
 `--cart`, `--disk`, `--bin` and `--snapshot` load the other media. `--help`
 lists the rest, including scripts, screenshots and the headless checks.
 
+### Artifact colours
+
+Many American games draw in black and white in BASIC's `PMODE 4`, and count on
+an NTSC television to turn the dots into red and blue. To see those colours,
+start with `--video signal`, or choose Signal from the View menu. `--video
+modern` shows them without the look of a picture tube. Every other display shows
+the dots as they are, and so do screenshots.
+
+On a real CoCo it was chance, each time you switched on, which dots came out red
+and which blue, so many games ask you to press a key or the reset button if the
+colour is wrong. Here they always start the same way. If a game looks wrong,
+press F2 to swap them, or start with `--swap-artifact-colours`.
+
 ## The crates
 
 | Crate | What it is | Registry |
@@ -56,7 +69,8 @@ wires together:
   with two banks of 16K chips. It has nothing extra to find: in the SAM's
   all-RAM map, the upper half repeats the lower.
 - **I/O:** two MC6821 PIAs and the MC6883 SAM latches.
-- **Video:** an MC6847 VDG.
+- **Video:** an MC6847 VDG, and the composite signal the board makes from it,
+  which the window can decode as a television would.
 - **Keyboard:** the matrix, with the joystick axes and the cartridge
   autorun.
 - **Storage:** cassette, and a floppy controller (see below).
@@ -111,7 +125,8 @@ hardware.
 | NTSC frame sync | A source comment says the FS rise follows MAME's `mc6847.cpp`, which gives line 248 counted from the top border. No test is named. Shared wiring. |
 | SAM page bit | Motorola's SN74LS783/MC6883 and SN74LS785 data sheet: P1 picks a 32 KiB page only when the SAM is set for 64 KiB of RAM, and not in the all-RAM map. XRoar lets P1 page there too; I follow the data sheet, as MAME does. Shared wiring. |
 | CoCo 1 RAM in the all-RAM map | Motorola's data sheet: with 16K chips the SAM puts out no A15. Radio Shack's own memory test, from *TRS-80 Technical Bulletin* CC:19 (1983), prints `32K` on the CoCo 1 and `64K` on the CoCo 2 with the real ROMs. Shared wiring and runtime crate. |
-| Shared-wiring unit tests | 84 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
+| Artifact colours | The colours come from the phase of the dots against the subcarrier, not from a table of patterns. The burst circuit follows Tandy's *Color Computer 2 Service Manual* (26-3026/3027, section 4.5), the voltages Motorola's MC6847 data sheet (1984) and the angle between the colour axes its MC1372 data sheet (1983). The one angle those leave open is measured from photographs of a CoCo 2 on a television. With that set, `SCREEN 1,0` gives grey and green, as *The Rainbow* described in June 1982, and a board without the circuit would give Tandy's "magenta and green". Shared wiring and runtime crate. |
+| Shared-wiring unit tests | 86 tests in `src/lib.rs`, covering frames, keyboard rows and video. Where a comment names a source it is MAME, as in the two rows above; I have not catalogued the rest. Shared wiring. |
 | Debug surface and snapshots | Disassembly through the 6809 spec crate, and a run-snapshot-restore round trip on a blank machine. These check this crate's own behaviour. Runtime crate. |
 
 No test here compares the crates with a recording from a real CoCo.
@@ -124,8 +139,7 @@ where this repository's issues carry the `chip:tandy-coco` label. This list
 was last checked against it on 10 December 2026.
 
 No accuracy bugs are open against this machine's own wiring. Two open issues
-sit in the chip crates it uses; they affect a CoCo and are listed under "Not
-modelled".
+affect a CoCo and are listed under "Not modelled".
 
 ## Uncertainties
 
@@ -134,6 +148,13 @@ These are places where I don't know that the crates are right.
 - **The disk controller.** The shared wiring keeps the DragonDOS floppy
   controller for now, and the saves keep a mounted VDK image. That is save
   coverage, not a claim that a CoCo has this hardware.
+- **Exact artifact colours.** The hue is from phone photographs of one
+  converted PAL CoCo 2, good to a few degrees at best, and the saturation is
+  the MC1372's typical gain. A real set's tint and colour controls moved both.
+- **A CoCo 1's artifact colours.** Its 1981 schematic has none of the CoCo 2's
+  circuit for restoring the colour burst, so a television had no reference in
+  `PMODE 4`. Owners still reported cyan and orange in 1982, so I show the CoCo
+  2's colours. I have found no measurement of an early board.
 - **Timing and audio against hardware.** The audio gains and the master tick
   frequency are named for XRoar in the source. Nothing in this repository records a
   comparison with a recording of a real CoCo.
@@ -153,14 +174,12 @@ These are places where I don't know that the crates are right.
   (*TRS-80 Technical Bulletin* CC:19, 1983). Some owners got 64 KiB from them.
   This one never does.
 
-The next two are recorded against the chip crates, and they change what a CoCo
-shows or does.
+The next two have open issues, and they change what a CoCo shows or does.
 
-- **Artifact colours in the densest two-colour graphics mode.** The MC6847
-  crate draws this mode (RG6, 256 by 192) as strictly foreground and
-  background. Real hardware suppresses the colour burst and gives
-  pattern-dependent colour fringing, which CoCo software relies on. The
-  exact mapping is not yet established.
+- **Artifact colours on a screen split between both bursts.** The receiver
+  takes one colour reference for a whole frame. If a program shows `PMODE 4` in
+  the buff set on part of the screen and another mode on the rest, solid colours
+  are right everywhere, but fringes on the smaller part have the wrong hue.
   ([emu198x#158](https://github.com/emu198x/emu198x/issues/158))
 - **Ten undocumented 6809 encodings.** Opcodes `10 8D` and `11 8D`, and the
   eight indexed postbytes that end in `A`, halt the 6809 core because the
