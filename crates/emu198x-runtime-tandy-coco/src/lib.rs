@@ -11,6 +11,7 @@ mod media_serde;
 pub use machine::CocoMachine;
 mod profiles;
 mod runtime;
+mod signal;
 
 pub use profiles::{
     COCO_COLOR_BASIC_ROM_ID, COCO_EXTENDED_BASIC_ROM_ID, Model, profile_for, profiles,
