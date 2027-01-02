@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.68.5](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.68.4...emu198x-tandy-coco-v0.68.5) - 2027-01-02
+
+### Added
+
+- swap PMODE 4's artifact colours with F2 or a flag
+- record which colour burst each line of a CoCo picture follows
+- show PMODE 4's red and blue on a signal display
+
 ## [0.68.4](https://github.com/emu198x/tandy-coco/compare/emu198x-tandy-coco-v0.68.3...emu198x-tandy-coco-v0.68.4) - 2027-01-02
 
 ### Fixed
