@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.4](https://github.com/emu198x/tandy-coco/compare/emu198x-machine-tandy-coco-1-v0.54.3...emu198x-machine-tandy-coco-1-v0.54.4) - 2027-01-02
+
+### Added
+
+- swap PMODE 4's artifact colours with F2 or a flag
+
 ## [0.54.3](https://github.com/emu198x/tandy-coco/compare/emu198x-machine-tandy-coco-1-v0.54.2...emu198x-machine-tandy-coco-1-v0.54.3) - 2027-01-02
 
 ### Fixed
