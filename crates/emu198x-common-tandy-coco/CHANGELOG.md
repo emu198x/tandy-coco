@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.3](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.55.2...emu198x-common-tandy-coco-v0.55.3) - 2027-01-02
+
+### Fixed
+
+- give the CoCo 1 32 KiB of RAM, not 64 KiB
+- ignore the SAM's page bit in the all-RAM map
+
 ## [0.55.2](https://github.com/emu198x/tandy-coco/compare/emu198x-common-tandy-coco-v0.55.1...emu198x-common-tandy-coco-v0.55.2) - 2027-01-01
 
 ### Fixed
